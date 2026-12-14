@@ -2,7 +2,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from yt_dlp.version import __version__ as ytdlp_version
 
+from app.auth import LoginLimiter
 from app.config import Settings, load_settings
+from app.routes_auth import router as auth_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -18,12 +20,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="SaveVideo", docs_url=None, redoc_url=None)
     app.state.settings = settings
+    app.state.login_limiter = LoginLimiter(settings.login_max_attempts, settings.login_window_seconds)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[settings.allowed_origin],
         allow_methods=["GET", "POST"],
         allow_headers=["Authorization", "Content-Type"],
     )
+
+    app.include_router(auth_router)
 
     @app.get("/api/health")
     def health() -> dict:
