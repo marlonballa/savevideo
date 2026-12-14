@@ -1,9 +1,16 @@
+import asyncio
+import threading
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from yt_dlp.version import __version__ as ytdlp_version
 
 from app.auth import LoginLimiter
+from app.cleanup import clear_directory, sweep_forever
 from app.config import Settings, load_settings
+from app.routes_media import router as media_router
+from app.tickets import TicketStore
 from app.routes_auth import router as auth_router
 
 
@@ -18,7 +25,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     except Exception:  # ffmpeg ausente só afeta MP3/merge; health continua de pé
         pass
 
-    app = FastAPI(title="SaveVideo", docs_url=None, redoc_url=None)
+    tickets = TicketStore(settings.ticket_ttl_seconds)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        clear_directory(settings.tmp_dir)
+        task = asyncio.create_task(sweep_forever(tickets))
+        yield
+        task.cancel()
+
+    app = FastAPI(title="SaveVideo", docs_url=None, redoc_url=None, lifespan=lifespan)
+    app.state.tickets = tickets
+    app.state.download_slots = threading.Semaphore(settings.max_concurrent)
     app.state.settings = settings
     app.state.login_limiter = LoginLimiter(settings.login_max_attempts, settings.login_window_seconds)
     app.add_middleware(
@@ -29,6 +47,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     app.include_router(auth_router)
+    app.include_router(media_router)
 
     @app.get("/api/health")
     def health() -> dict:
