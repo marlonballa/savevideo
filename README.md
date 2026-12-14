@@ -59,7 +59,7 @@ Frontend: `NEXT_PUBLIC_API_URL` (URL pública da API, sem barra final).
 **Render (backend)**
 1. New Web Service a partir do repositório; Root Directory `backend`; Runtime Python.
 2. Build: `pip install -r requirements.txt`
-3. Start: `uvicorn app.main:create_app --factory --host 0.0.0.0 --port $PORT`
+3. Start: `uvicorn app.main:create_app --factory --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'` (sem isso o limite de login enxerga todo mundo como o mesmo IP do proxy do Render)
 4. Defina as variáveis da tabela acima, incluindo `PYTHON_VERSION=3.12`.
 5. Mantenha **uma única instância**: os links de download ficam em memória.
 6. Em Custom Domains, adicione `api-savevideo.sistemakihap.com.br` e crie na King Host o CNAME que o Render indicar.
@@ -74,6 +74,7 @@ Frontend: `NEXT_PUBLIC_API_URL` (URL pública da API, sem barra final).
 
 - **Quando um download parar de funcionar**, o mais provável é o `yt-dlp` desatualizado: faça um redeploy do backend (ele instala sempre a versão mais recente). `GET /api/health` mostra a versão em uso.
 - **YouTube bloqueando o servidor** ("A plataforma bloqueou o pedido"): exporte os cookies de uma sessão sua do YouTube para `cookies.txt` e cole o conteúdo em `YTDLP_COOKIES`; ou rode o backend no seu computador.
+- Na primeira inicialização o `static-ffmpeg` baixa o binário do ffmpeg, então a partida a frio demora um pouco mais.
 - O plano gratuito do Render dorme quando ocioso; a primeira requisição demora alguns segundos.
 
 ## Checklist manual (após o deploy)

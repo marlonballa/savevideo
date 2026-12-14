@@ -37,7 +37,7 @@ def _friendly(error: Exception) -> DownloadError:
     text = str(error).lower()
     if "private" in text or "login" in text or "log in" in text:
         return DownloadError("Esse vídeo é privado ou exige login.")
-    if "sign in to confirm" in text or "bot" in text:
+    if "sign in to confirm" in text or "not a bot" in text:
         return DownloadError("A plataforma bloqueou o pedido deste servidor. Tente de novo mais tarde.")
     if "unsupported url" in text:
         return DownloadError("Esse site ainda não é suportado.")

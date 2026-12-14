@@ -130,3 +130,17 @@ def test_cookies_are_passed_as_temp_file_and_removed(tmp_path):
     fetch_info("https://x/y", settings, ydl_factory=FakeYDL)
     cookiefile = Path(FakeYDL.created[-1]["cookiefile"])
     assert not cookiefile.exists()
+
+
+def test_generic_error_is_not_mistaken_for_platform_block(tmp_path):
+    FakeYDL.error = yt_dlp.utils.DownloadError("ERROR: unable to fetch, both mirrors failed")
+    with pytest.raises(DownloadError) as exc:
+        fetch_info("https://x/y", make_settings(tmp_path), ydl_factory=FakeYDL)
+    assert exc.value.user_message == "Não foi possível baixar esse vídeo."
+
+
+def test_youtube_bot_check_maps_to_platform_block_message(tmp_path):
+    FakeYDL.error = yt_dlp.utils.DownloadError("ERROR: Sign in to confirm you're not a bot")
+    with pytest.raises(DownloadError) as exc:
+        fetch_info("https://x/y", make_settings(tmp_path), ydl_factory=FakeYDL)
+    assert "bloqueou" in exc.value.user_message
